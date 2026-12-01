@@ -163,6 +163,9 @@ def main():
         print(f'\nStart stops: {len(start_stops)} {sorted(start_stops)}')
         print(f'Transfer stops: {len(shared_stops)} {sorted(shared_stops)}')
         print(f'Finish stops: {len(finish_stops)} {sorted(finish_stops)}')
+        on_demand_stops = list(set(stops_checked) - set(start_stops + shared_stops + finish_stops))
+        print(f'On demand stops: {len(on_demand_stops)} {sorted(on_demand_stops)}')
+
 
 
 if __name__ == '__main__':
