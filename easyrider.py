@@ -1,5 +1,6 @@
 # Write your code here
 import json
+import re
 from datetime import datetime
 
 class EasyRiderDB():
@@ -12,6 +13,7 @@ class EasyRiderDB():
                            'stop_type': {'type': chr, 'errors': 0, 'required': False},
                            'a_time': {'type': 'time', 'errors': 0, 'required': True}}
 
+    # export base to json
     def export_to_json(self, file_name):
         with open(file_name, 'w') as file:
             json.dump(self.database, file)
@@ -20,45 +22,85 @@ class EasyRiderDB():
         with open(file_name, 'r') as file:
             self.database = json.load(file)
 
+    # import base input from raw input string
     def import_from_json_string(self, json_string):
         self.database = json.loads(json_string)
 
+    # retrieve sth from base not developed yet
     def retrieve_database(self):
         return self.database
 
+    # this method finds errors in the database and updates the error base
     def find_errors(self):
+        # for every record of databes
         for entry in self.database:
-            # check if empty fields are present in required fields
-            for key in ['bus_id','stop_id', 'stop_name']:
-                if not entry[key] and self.error_base[key]['required']:
+            # print('entry', entry)
+            # for every field in error base
+            for key in ['bus_id','stop_id', 'stop_name', 'next_stop', 'stop_type', 'a_time']:
+                # print('key', key)
+                # check if empty fields are present in required fields
+                if (key in ['bus_id','stop_id', 'stop_type', 'a_time']) and not entry[key] and self.error_base[key]['required']:
                     self.error_base[key]['errors'] += 1
-                elif not type(entry[key]) is self.error_base[key]['type']:
+                    # print('empty error')
+                    continue
+
+                if key == 'next_stop' and not entry[key] and not entry[key] == 0:
                     self.error_base[key]['errors'] += 1
+                    # print('empty error')
+                    continue
 
-            if not type(entry['next_stop']) is int:
-                self.error_base['next_stop']['errors'] += 1
+                # check if the type of field is correct
+                if (key in ['bus_id','stop_id', 'stop_name', 'next_stop']) and (not type(entry[key]) is self.error_base[key]['type']):
+                    self.error_base[key]['errors'] += 1
+                    # print('type error')
+                    continue
 
-            if entry['stop_type'] not in ['S', 'O', 'F', '']:
-                self.error_base['stop_type']['errors'] += 1
+                # check if 'stop name' ends with one of the suffixes 'Road', 'Avenue', 'Boulevard', 'Street'
+                if key == 'stop_name':
 
-            if not entry['a_time']:
-                self.error_base['a_time']['errors'] += 1
-            else:
-                try:
-                    datetime.strptime(entry['a_time'], '%H:%M')
-                except ValueError, TypeError:
-                    self.error_base['a_time']['errors'] += 1
+                    suffixes = ['Road', 'Avenue', 'Boulevard', 'Street']
+                    suffix_check_list = [re.match(fr'^([A-Z][a-z]+ )+({suffix})$', entry['stop_name']) for suffix in suffixes]
+                    # print(suffix_check_list)
+                    if not any(suffix_check_list):
+                        self.error_base[key]['errors'] += 1
+                        # print('suffix error')
+                        continue
+
+                # check if the stop_type is one of the allowed values ['S', 'O', 'F', '']
+                if key == 'stop_type' and (entry['stop_type'] not in ['S', 'O', 'F', '']):
+                    self.error_base['stop_type']['errors'] += 1
+                    # print('stop_type error')
+                    continue
+
+                # check if the time format is correct
+                if key == 'a_time':
+                    # print(entry[key])
+                    if len(entry[key]) != 5 or '.' in entry[key]:
+                        self.error_base['a_time']['errors'] += 1
+                        # print('time format error')
+                        continue
+                    try:
+                        datetime.strptime(entry['a_time'], '%H:%M')
+                    except ValueError, TypeError:
+                        # print('time format error')
+                        self.error_base['a_time']['errors'] += 1
+                        continue
+
+
+
 
 
 def main():
     easy_rider_db = EasyRiderDB()
-    # easy_rider_db.import_from_json('input.json')
+    # easy_rider_db.import_from_json('input2.json')
     easy_rider_db.import_from_json_string(input())
     # print(*easy_rider_db.retrieve_database(), sep="\n")
     easy_rider_db.find_errors()
+
+    # printing the number of errors
     print(f'Type and field validation: {sum([value["errors"] for value in easy_rider_db.error_base.values()])} errors')
     for key, value in easy_rider_db.error_base.items():
-        print(key, value['errors'])
+        print(key + ': ' + str(value['errors']))
 
 
 if __name__ == '__main__':
