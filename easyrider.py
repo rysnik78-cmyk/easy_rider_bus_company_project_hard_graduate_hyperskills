@@ -35,10 +35,17 @@ class EasyRiderDB():
     def find_errors(self):
         # for every record of databes
         for entry in self.database:
+
+            # listing the bus lines, counting the bus stops within the bus lines
             if entry['bus_id'] not in self.lines_database:
-                self.lines_database[entry['bus_id']] = 1
+                self.lines_database[entry['bus_id']] = {'bus_stop_count':1, 'start_bus_stop_count':0, 'finish_bus_stop_count':0}
             else:
-                self.lines_database[entry['bus_id']] += 1
+                self.lines_database[entry['bus_id']]['bus_stop_count'] += 1
+            if entry['stop_type'] == 'S':
+                self.lines_database[entry['bus_id']]['start_bus_stop_count'] += 1
+            elif entry['stop_type'] == 'F':
+                self.lines_database[entry['bus_id']]['finish_bus_stop_count'] += 1
+
             # print('entry', entry)
             # for every field in error base
             for key in ['bus_id','stop_id', 'stop_name', 'next_stop', 'stop_type', 'a_time']:
@@ -107,9 +114,43 @@ def main():
     for key, value in easy_rider_db.error_base.items():
         print(key + ': ' + str(value['errors']))
 
+    # printing the bus-stop count for all the lines
     print('\nLine names and number of stops:')
-    for bus_id, count in easy_rider_db.lines_database.items():
-        print(f'bus_id: {bus_id} stops: {count}')
+    for bus_id, value in easy_rider_db.lines_database.items():
+        print(f'bus_id: {bus_id} stops: {value["bus_stop_count"]}')
+
+    # printing the output of content validation
+    content_valid = True
+    for bus_id, value in easy_rider_db.lines_database.items():
+        if value['start_bus_stop_count'] != 1 or value['finish_bus_stop_count'] != 1:
+            print(f'There is no start or end stop for the line: {bus_id}')
+            content_valid = False
+            break
+
+    # creating lists of start, finish and shared stops
+    if content_valid:
+        start_stops = []
+        finish_stops = []
+        shared_stops = []
+        stops_checked = []
+        for entry in easy_rider_db.database:
+            if entry['stop_type'] == 'S':
+                if entry['stop_name'] not in start_stops:
+                    start_stops.append(entry['stop_name'])
+            elif entry['stop_type'] == 'F':
+                if entry['stop_name'] not in finish_stops:
+                    finish_stops.append(entry['stop_name'])
+
+            if entry['stop_name'] in stops_checked:
+                if entry['stop_name'] not in shared_stops:
+                    shared_stops.append(entry['stop_name'])
+            else:
+                stops_checked.append(entry['stop_name'])
+
+        # printing the lists of start, finish and shared stops
+        print(f'\nStart stops: {len(start_stops)} {sorted(start_stops)}')
+        print(f'Transfer stops: {len(shared_stops)} {sorted(shared_stops)}')
+        print(f'Finish stops: {len(finish_stops)} {sorted(finish_stops)}')
 
 
 if __name__ == '__main__':
