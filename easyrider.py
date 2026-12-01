@@ -98,13 +98,25 @@ class EasyRiderDB():
                         self.error_base['a_time']['errors'] += 1
                         continue
 
+        for line in self.lines_database.keys():
+            line_entries = [x for x in self.database if x['bus_id'] == line]
+            for index in range(len(line_entries) - 1):
+                if datetime.strptime(line_entries[index]['a_time'], '%H:%M') >= datetime.strptime(line_entries[index + 1]['a_time'], '%H:%M'):
+                    # print(line_entries[index], line_entries[index + 1])
+                    # print('error')
+                    self.error_base['a_time']['errors'] += 1
+                    break
+
+
+
+
 
 
 
 
 def main():
     easy_rider_db = EasyRiderDB()
-    # easy_rider_db.import_from_json('input3.json')
+    # easy_rider_db.import_from_json('input6.json')
     easy_rider_db.import_from_json_string(input())
     # print(*easy_rider_db.retrieve_database(), sep="\n")
     easy_rider_db.find_errors()
