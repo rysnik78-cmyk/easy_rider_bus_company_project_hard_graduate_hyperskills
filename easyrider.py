@@ -12,6 +12,7 @@ class EasyRiderDB():
                            'next_stop': {'type': int, 'errors': 0, 'required': True},
                            'stop_type': {'type': chr, 'errors': 0, 'required': False},
                            'a_time': {'type': 'time', 'errors': 0, 'required': True}}
+        self.lines_database = {}
 
     # export base to json
     def export_to_json(self, file_name):
@@ -34,6 +35,10 @@ class EasyRiderDB():
     def find_errors(self):
         # for every record of databes
         for entry in self.database:
+            if entry['bus_id'] not in self.lines_database:
+                self.lines_database[entry['bus_id']] = 1
+            else:
+                self.lines_database[entry['bus_id']] += 1
             # print('entry', entry)
             # for every field in error base
             for key in ['bus_id','stop_id', 'stop_name', 'next_stop', 'stop_type', 'a_time']:
@@ -92,7 +97,7 @@ class EasyRiderDB():
 
 def main():
     easy_rider_db = EasyRiderDB()
-    # easy_rider_db.import_from_json('input2.json')
+    # easy_rider_db.import_from_json('input3.json')
     easy_rider_db.import_from_json_string(input())
     # print(*easy_rider_db.retrieve_database(), sep="\n")
     easy_rider_db.find_errors()
@@ -101,6 +106,10 @@ def main():
     print(f'Type and field validation: {sum([value["errors"] for value in easy_rider_db.error_base.values()])} errors')
     for key, value in easy_rider_db.error_base.items():
         print(key + ': ' + str(value['errors']))
+
+    print('\nLine names and number of stops:')
+    for bus_id, count in easy_rider_db.lines_database.items():
+        print(f'bus_id: {bus_id} stops: {count}')
 
 
 if __name__ == '__main__':
